@@ -50,7 +50,7 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | S17d3 | Admin round state | done |
 | S17e1 | Cards on a round | done |
 | S17e2a | Correct a card | done |
-| S17e2b | Enter card | todo |
+| S17e2b | Enter card | done |
 | S18 | Deploy and backup | todo |
 | | **Season can start here** | |
 | S17c3 | Admin season setup: add a team to a stored season | todo |

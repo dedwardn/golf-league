@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Check the card</title><link rel="stylesheet" href="/static/app.css"></head>
 <body><main class="page stack">
-{# The admin's correction opens this screen for a row of a round's Cards card, named by its
-   holder, and posts back to the path it was opened on, with the row's fragment so the round's
+{# The admin's correction and entry open this screen for a row of a round's Cards card, named by
+   its holder, and posts back to the path it was opened on, with the row's fragment so the round's
    page opens on that row. #}
 {% set here = "#row-" ~ (entry.holder | urlencode) %}
 {% macro hole(number, par, score, check) %}<div class="hole"><span class="hole__n">{{ number }}</span><input class="hole__score{{ ' hole__score--check' if check }}" name="h{{ number }}" value="{{ '' if score is none else score }}" inputmode="numeric" aria-label="Hole {{ number }}, par {{ par }}"><span class="hole__par">par {{ par }}</span></div>{% endmacro %}

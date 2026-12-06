@@ -127,13 +127,13 @@ def test_r15_an_own_ball_rounds_cards_list_every_player_in_team_order(admin: Adm
         "/admin/rounds/1/cards/r1-cam/void#row-cam",
         "Void",
     ]
-    assert rows[3] == ["hal", "No card"]
+    assert rows[3] == ["hal", "No card", "/admin/rounds/1/enter/hal", "Enter card"]
 
 
 def test_r15_a_shared_ball_rounds_cards_list_every_team(admin: Admin) -> None:
     rows = card_rows(admin("t3-open").get("/admin/rounds/3"))
     assert [row[:3] for row in rows] == [
-        ["blue", "No card"],
+        ["blue", "No card", "/admin/rounds/3/enter/blue"],
         ["gold", "76", "In Mon 19 Jan, 19:00"],
         ["green", "77", "In Mon 19 Jan, 19:00"],
         ["red", "72", "In Mon 19 Jan, 19:00"],
@@ -185,20 +185,28 @@ def test_r13_void_asks_once_in_its_row_and_stores_nothing(admin: Admin, database
 
 
 @pytest.mark.parametrize(
-    ("season_id", "number", "card_id"),
+    ("season_id", "path", "expected"),
     [
-        pytest.param("t3-open", 1, "r1-ann", id="open-round"),
-        pytest.param("t3", 5, "r5-gold", id="closed-round"),
+        pytest.param(
+            "t3-open",
+            ANN,
+            ["ann", "No card", "/admin/rounds/1/enter/ann", "Enter card"],
+            id="open-round",
+        ),
+        pytest.param(
+            "t3", "/admin/rounds/5/cards/r5-gold/void", ["gold", "No card"], id="closed-round"
+        ),
     ],
 )
 def test_r13_yes_voids_that_card_alone(
-    admin: Admin, database: Engine, season_id: str, number: int, card_id: str
+    admin: Admin, database: Engine, season_id: str, path: str, expected: list[str]
 ) -> None:
     """Yes posts to the void path with its row's fragment, and the redirect names none, so the
     browser keeps the posted fragment and opens the round's page on that row."""
+    number, card_id = int(path.split("/")[3]), path.split("/")[5]
     before = load(database, season_id)
     client = admin(season_id)
-    assert_opens(client.post(f"/admin/rounds/{number}/cards/{card_id}/void"), number)
+    assert_opens(client.post(path), number)
     round_ = before.rounds[number - 1]
     held = {**round_.cards, **round_.team_cards}
     holder = next(key for key, card in held.items() if card.card_id == card_id)
@@ -210,7 +218,7 @@ def test_r13_yes_voids_that_card_alone(
     rounds = tuple(voided if r.number == number else r for r in before.rounds)
     assert load(database, season_id) == replace(before, rounds=rounds)
     page = client.get(f"/admin/rounds/{number}")
-    assert [holder, "No card"] in card_rows(page)
+    assert expected in card_rows(page)
     assert f"row-{holder}" in row_ids(page)
 
 

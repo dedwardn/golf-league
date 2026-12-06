@@ -23,6 +23,7 @@ from fixtures.season import SEASON as S9B
 from fixtures.team_season import SEASON as T3
 from fixtures.team_season import t3_open
 from league.domain.configs import ScrambleFormat
+from league.domain.entry import CardEntry
 from league.domain.facts import ManualAward, RoundFacts, SeasonFacts
 from league.domain.season import compute_season
 from league.services.play import Submission, admin_season_view, season_view, submit_card
@@ -31,6 +32,8 @@ from league.services.run import (
     close_round,
     correct_card,
     correction_view,
+    enter_card,
+    enter_card_view,
     open_round,
     reopen_round,
     round_cards_view,
@@ -355,3 +358,69 @@ def test_r13_correction_view_opens_a_counted_card_and_no_voided_one(database: En
     assert (cam.holder, cam.scores) == ("cam", t3_open().rounds[0].cards["cam"].scores)
     void_card(database, "t3-open", "r1-ann")
     assert correction_view(database, "t3-open", 1, "r1-ann", ()) is None
+
+
+def an_entry(engine: Engine, number: int, holder: str) -> CardEntry:
+    """The admin's entry for that row of t3-open's round, checked with SCORES."""
+    entry = enter_card_view(engine, "t3-open", number, holder, SCORES)
+    assert entry is not None
+    return entry
+
+
+def test_r13_enter_card_stores_hals_own_card_with_submitted_at_now(database: Engine) -> None:
+    before = everything_loaded(database)
+    enter_card(database, "t3-open", an_entry(database, 1, "hal"), NOW)
+    round_ = t3_open().rounds[0]
+    hal = stored_round(database, "t3-open", 1).cards["hal"]
+    assert (hal.submitted_at, hal.scores) == (NOW, SCORES)
+    ids = [
+        card.card_id
+        for r in t3_open().rounds
+        for card in (*r.cards.values(), *r.team_cards.values())
+    ]
+    assert hal.card_id not in ids
+    entered = replace(round_, cards={**round_.cards, "hal": hal})
+    assert everything_loaded(database) == before | {
+        "t3-open": with_round(before["t3-open"], entered)
+    }
+
+
+def test_r15_enter_card_stores_blues_team_card_and_no_players_card(database: Engine) -> None:
+    before = everything_loaded(database)
+    enter_card(database, "t3-open", an_entry(database, 3, "blue"), NOW)
+    round_ = t3_open().rounds[2]
+    blue = stored_round(database, "t3-open", 3).team_cards["blue"]
+    assert (blue.submitted_at, blue.scores) == (NOW, SCORES)
+    entered = replace(round_, team_cards={**round_.team_cards, "blue": blue})
+    assert everything_loaded(database) == before | {
+        "t3-open": with_round(before["t3-open"], entered)
+    }
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        pytest.param(
+            lambda engine, entry: enter_card(engine, "t3-open", entry, NOW), id="second-entry"
+        ),
+        pytest.param(
+            lambda engine, _: submit_card(engine, Submission("t3-open", 1, "hal", SCORES), NOW),
+            id="hals-own",
+        ),
+        pytest.param(lambda engine, _: close_round(engine, "t3-open", 1, NOW), id="closed"),
+    ],
+)
+def test_r13_enter_card_is_refused_once_the_row_takes_no_card(
+    database: Engine, first: Callable[[Engine, CardEntry], None]
+) -> None:
+    entry = an_entry(database, 1, "hal")
+    first(database, entry)
+    assert_refused(database, lambda: enter_card(database, "t3-open", entry, NOW), "does not take")
+
+
+def test_r13_enter_card_view_reads_hals_entry_until_his_card_is_in(database: Engine) -> None:
+    hal = enter_card_view(database, "t3-open", 1, "hal", ())
+    assert hal is not None
+    assert (hal.holder, hal.scores) == ("hal", ())
+    submit_card(database, Submission("t3-open", 1, "hal", SCORES), NOW)
+    assert enter_card_view(database, "t3-open", 1, "hal", ()) is None

@@ -1,22 +1,25 @@
 """What the admin does to run a round: open it, close it, undo a close (R13, R14), and put it
 right with a manual award (R9) or a corrected or voided card (R13), which the round's Cards card
-names by its id.
+names by its id, and enter a card on an open round's row that has none (R13, R15).
 
 `now` is passed in, in naive UTC, so a test sets the time a round closes.
 """
 
 from dataclasses import replace
 from datetime import datetime
+from uuid import uuid4
 
 from sqlalchemy import Engine
 
-from league.domain.access import may_reopen, pairings_published
-from league.domain.entry import CardEntry, correction_entry
+from league.domain.access import may_reopen, pairings_published, takes_team_card
+from league.domain.entry import CardEntry, correction_entry, enter_card_entry
 from league.domain.facts import Card, ManualAward, SeasonFacts
 from league.domain.round_cards import RoundCard, round_cards
 from league.store.load import load_round, load_season_facts
 from league.store.save import (
+    save_card,
     save_manual_award,
+    save_team_card,
     update_card_scores,
     update_card_voided,
     update_round_state,
@@ -108,6 +111,38 @@ def correction_view(
     it (R13). A voided card is not in the facts, so it has none."""
     with engine.connect() as connection:
         return correction_entry(load_season_facts(connection, season_id), number, card_id, scores)
+
+
+def enter_card_view(
+    engine: Engine, season_id: str, number: int, holder: str, scores: tuple[int | None, ...]
+) -> CardEntry | None:
+    """Check the card for the holder's row of the season's open round of that number while it
+    has no card, with the scores typed, or None when the row takes no card (R13, R15)."""
+    with engine.connect() as connection:
+        return enter_card_entry(load_season_facts(connection, season_id), number, holder, scores)
+
+
+def enter_card(engine: Engine, season_id: str, entry: CardEntry, now: datetime) -> None:
+    """Store the checked entry's scores as its holder's card, entered now, or raise ValueError
+    when the row no longer takes one (R13, R15).
+
+    The holder's own card in an own-ball round and the team's team card in a shared-ball one,
+    with submitted_at now, so it is on time. The row is asked again in this transaction, so a
+    second post, a card that came in meanwhile or a close stores nothing. The id only has to be
+    unique in the season, as submit_card makes it. A hole with no score leaves the card short,
+    so Card refuses it.
+    """
+    scores = tuple(score for score in entry.scores if score is not None)
+    card = Card(uuid4().hex, now, scores)
+    with engine.begin() as connection:
+        facts = load_season_facts(connection, season_id)
+        round_ = facts.round(entry.number)
+        if round_ is None or enter_card_entry(facts, entry.number, entry.holder, ()) is None:
+            raise ValueError(f"round {entry.number} does not take a card for {entry.holder}")
+        if takes_team_card(round_):
+            save_team_card(connection, season_id, round_.number, entry.holder, card)
+        else:
+            save_card(connection, season_id, round_.number, entry.holder, card)
 
 
 def void_card(engine: Engine, season_id: str, card_id: str) -> None:

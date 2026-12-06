@@ -45,7 +45,8 @@
      undone, so it asks once in its row. Each row's id is its holder's, so it outlives a void, and
      Void, Cancel and Yes end with it, so the page opens on that row; Yes's redirect names no
      fragment, so the browser keeps the one Yes posted to. Correct opens Check the card for the
-     row, which carries the fragment itself. Enter card arrives with S17e2b. #}
+     row, which carries the fragment itself, and so does Enter card, which only an open round's
+     row without a card offers (the owner, at S17e2's plan). #}
   <section class="card">
     <div class="label" style="margin-bottom:10px">Cards</div>
     <div class="stack stack--tight">
@@ -59,7 +60,7 @@
       <div id="row-{{ row.holder }}" class="card card--sunken" style="padding:10px 12px"><div class="row"><span class="grow" style="font-size:15px">{{ row.holder }}</span><span class="num" style="font-size:17px">{{ row.gross }}</span></div><div class="row" style="margin-top:6px"><span class="fine grow">In {{ local_time(row.card.submitted_at) }}</span><a class="btn btn--ghost" style="min-height:0;padding:6px 10px;font-size:12.5px" href="/admin/rounds/{{ round.number }}/cards/{{ row.card.card_id }}/correct">Correct</a><a class="btn btn--ghost" style="min-height:0;padding:6px 10px;font-size:12.5px;color:var(--loss)" href="{{ void }}{{ here }}">Void</a></div></div>
       {% endif %}
       {% else %}
-      <div id="row-{{ row.holder }}" class="card card--sunken row" style="padding:10px 12px"><span class="grow" style="font-size:15px">{{ row.holder }}</span><span class="fine">No card</span></div>
+      <div id="row-{{ row.holder }}" class="card card--sunken row" style="padding:10px 12px"><span class="grow" style="font-size:15px">{{ row.holder }}</span><span class="fine">No card</span>{% if stored.state == 'open' %}<a class="btn btn--ghost" style="min-height:0;padding:6px 10px;font-size:12.5px" href="/admin/rounds/{{ round.number }}/enter/{{ row.holder | urlencode }}">Enter card</a>{% endif %}</div>
       {% endif %}
       {% endfor %}
     </div>

@@ -6,7 +6,14 @@ import pytest
 from fixtures.season import SEASON as S9B
 from fixtures.team_season import PARS, t3_open
 from fixtures.team_season import SEASON as T3
-from league.domain.entry import CardEntry, CardIn, card_entry, correction_entry
+from league.domain.entry import (
+    CardEntry,
+    CardIn,
+    card_entry,
+    correction_entry,
+    enter_card_entry,
+)
+from league.domain.facts import SeasonFacts
 
 NOW = datetime(2026, 3, 2, 20, 0)
 # The design's card: out 41, in 40.
@@ -165,3 +172,45 @@ def test_r15_a_team_cards_correction_names_the_team_and_reads_its_rounds_tee() -
 )
 def test_r13_no_correction_for_a_card_no_row_of_the_round_holds(number: int, card_id: str) -> None:
     assert correction_entry(t3_open(), number, card_id, ()) is None
+
+
+def test_r13_entering_hals_card_reads_hal_and_whites_tee() -> None:
+    entry = enter_card_entry(t3_open(), 1, "hal", ())
+    assert entry is not None
+    assert (entry.holder, entry.course, entry.tee_name, entry.par_total) == (
+        "hal",
+        "Trinity Forest Golf Club",
+        "White",
+        72,
+    )
+    assert (entry.scores, entry.ready) == ((), False)
+
+
+def test_r13_scores_typed_into_an_entry_show_their_holes_in_error() -> None:
+    entry = enter_card_entry(t3_open(), 1, "hal", with_holes({5: None}))
+    assert entry is not None
+    assert (entry.scores, entry.error_holes) == (with_holes({5: None}), (5,))
+
+
+def test_r15_entering_blues_team_card_reads_blue_and_its_rounds_tee() -> None:
+    entry = enter_card_entry(t3_open(), 3, "blue", ())
+    assert entry is not None
+    assert (entry.holder, entry.tee_name) == ("blue", "Blue")
+
+
+@pytest.mark.parametrize(
+    ("facts", "number", "holder"),
+    [
+        pytest.param(t3_open(), 1, "cam", id="row-with-a-card"),
+        pytest.param(t3_open(), 1, "blue", id="team-in-an-own-ball-round"),
+        pytest.param(t3_open(), 3, "cam", id="player-in-a-shared-ball-round"),
+        pytest.param(t3_open(), 1, "nobody", id="unknown-holder"),
+        pytest.param(t3_open(), 99, "hal", id="no-round"),
+        pytest.param(T3, 1, "hal", id="closed-round"),
+        pytest.param(S9B, 1, "ann", id="individual-season"),
+    ],
+)
+def test_r13_no_entry_but_for_an_open_rounds_row_without_a_card(
+    facts: SeasonFacts, number: int, holder: str
+) -> None:
+    assert enter_card_entry(facts, number, holder, ()) is None

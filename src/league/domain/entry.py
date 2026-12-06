@@ -1,6 +1,7 @@
 """One round's card entry for one viewer (SPEC section 7): its tee, the scores typed, and the
 holes whose score Card would refuse. Also the admin's correction of a counted card or team card
-on a round's Cards card, which opens the same screen filled with the card's scores (R13).
+on a round's Cards card, which opens the same screen filled with the card's scores, and the
+admin's entry of a card on an open round's row that has none, which opens it empty (R13, R15).
 
 It calls access.py and round_cards.py, reads R13's bound from facts.py and holds no rule of its
 own. Card still checks the card that is handed in, so the screen only says which holes it would
@@ -114,3 +115,23 @@ def correction_entry(
     tee = round_.tee
     typed = scores or row.card.scores
     return CardEntry(number, row.holder, tee.course, tee.name, tee.pars, tee.par_total, typed)
+
+
+def enter_card_entry(
+    facts: SeasonFacts, number: int, holder: str, scores: tuple[int | None, ...]
+) -> CardEntry | None:
+    """The admin's entry for the holder's row of the season's open round of that number while
+    the row has no counted card or team card, with the scores typed, none before the first check
+    (R13, R15).
+
+    None when the round is closed, a draft or not in the facts, when no row of it is the
+    holder's, such as a team in an own-ball round or a player in a shared-ball one, when the row
+    has a card, and in an individual season, whose card list is S21's. A closed round takes no
+    card from the admin (the owner, at S17e2's plan).
+    """
+    round_ = facts.round(number)
+    row = next((row for row in round_cards(facts, number) if row.holder == holder), None)
+    if round_ is None or round_.closed_at is not None or row is None or row.card is not None:
+        return None
+    tee = round_.tee
+    return CardEntry(number, holder, tee.course, tee.name, tee.pars, tee.par_total, scores)
