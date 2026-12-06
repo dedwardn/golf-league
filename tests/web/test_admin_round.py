@@ -28,8 +28,9 @@ from fixtures.team_season import SEASON as T3
 from fixtures.team_season import t3_open
 from league.domain.configs import AllplayConfig, GreensomeFormat, ScrambleFormat
 from league.domain.facts import StoredRound
+from league.services.round_setup import RoundSetup, create_round, stored_rounds
 from league.services.run import open_round, reopen_round
-from league.services.setup import RoundSetup, create_round, create_tee, stored_rounds
+from league.services.setup import create_tee
 
 ROUND_ROW = re.compile(
     r'<a class="row card card--sunken"[^>]*href="([^"]+)"><span class="grow"[^>]*>'

@@ -23,6 +23,7 @@ from league.domain.configs import (
 from league.domain.facts import StoredRound
 from league.domain.round_cards import card_row
 from league.services.clock import utc_now
+from league.services.round_setup import RoundSetup, change_round, create_round, stored_rounds
 from league.services.run import (
     close_round,
     open_round,
@@ -30,13 +31,7 @@ from league.services.run import (
     round_cards_view,
     void_card,
 )
-from league.services.setup import (
-    RoundSetup,
-    change_round,
-    create_round,
-    stored_rounds,
-    stored_tees,
-)
+from league.services.setup import stored_tees
 from league.web.admin import admin_refused, is_admin
 from league.web.shared import local_input, local_time, notice, typed_fields, utc_typed
 

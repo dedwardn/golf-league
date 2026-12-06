@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine, select
 from test_play import SCORES, stored_round
+from test_round_setup import everything_loaded
 from test_setup import (
     CLOSES,
     OPENS,
     S9B_TEE,
     WHITE,
     assert_refused,
-    everything_loaded,
     on,
     stored,
 )
@@ -27,6 +27,7 @@ from league.domain.entry import CardEntry
 from league.domain.facts import ManualAward, RoundFacts, SeasonFacts
 from league.domain.season import compute_season
 from league.services.play import Submission, admin_season_view, season_view, submit_card
+from league.services.round_setup import RoundSetup, create_round
 from league.services.run import (
     add_manual_award,
     close_round,
@@ -39,7 +40,6 @@ from league.services.run import (
     round_cards_view,
     void_card,
 )
-from league.services.setup import RoundSetup, create_round
 from league.store.schema import cards
 
 # After every golden round has closed, so each card stays on time.

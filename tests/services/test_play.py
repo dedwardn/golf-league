@@ -29,8 +29,8 @@ from league.services.play import (
     season_view,
     submit_card,
 )
+from league.services.round_setup import RoundSetup, create_round
 from league.services.run import void_card
-from league.services.setup import RoundSetup, create_round
 
 SCORES = (5,) * 18
 ALREADY_IN = r"^Your card for round {} is already in\. Ask the admin if it needs a correction\.$"
