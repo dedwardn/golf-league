@@ -1,18 +1,19 @@
-"""What the player's routes and the admin's both use: the notice for a refusal, how long a
-cookie they set lasts, a stored time as local time, which the admin also types, and Check the
-card's 18 scores as typed, with the header that keeps its screens out of the browser's store,
-and what the admin's route modules share: a form's fields as typed."""
+"""What the player's routes and the admin's both use: the notice for a refusal, the redirect a
+sign-in link answers with and the cookie it sets, a stored time as local time, which the admin
+also types, and Check the card's 18 scores as typed, with the header that keeps its screens out
+of the browser's store, and what the admin's route modules share: a form's fields as typed."""
 
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from fastapi import Request, Response
+from fastapi import Request, Response, status
+from fastapi.responses import RedirectResponse
 
 from league.domain.tees import HOLES
 
 # Long enough to outlive the browser closing; a browser caps a cookie at 400 days.
-COOKIE_MAX_AGE = 400 * 24 * 60 * 60
+_COOKIE_MAX_AGE = 400 * 24 * 60 * 60
 _ZONE = ZoneInfo("Europe/Oslo")
 # A date and time input's value, written and read in one format, so a date alone is refused.
 _INPUT = "%Y-%m-%dT%H:%M"
@@ -53,6 +54,18 @@ def notice(request: Request, message: str, status_code: int) -> Response:
     return request.app.state.templates.TemplateResponse(
         request, "notice.html", context, status_code=status_code
     )
+
+
+def signed_in(request: Request, location: str, name: str, token: str) -> Response:
+    """A sign-in link's redirect, setting its cookie. Secure over https, which every request is
+    behind Fly's proxy (D20), and not over http, where a phone on the local network would drop
+    it."""
+    response = RedirectResponse(location, status.HTTP_303_SEE_OTHER)
+    secure = request.url.scheme == "https"
+    response.set_cookie(
+        name, token, max_age=_COOKIE_MAX_AGE, secure=secure, httponly=True, samesite="lax"
+    )
+    return response
 
 
 def _hole_scores(values: Mapping[str, object]) -> tuple[int | None, ...]:

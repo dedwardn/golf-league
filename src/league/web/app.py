@@ -33,12 +33,12 @@ from league.web.admin_card import card_router
 from league.web.admin_round import round_router
 from league.web.admin_season import season_router
 from league.web.shared import (
-    COOKIE_MAX_AGE,
     NO_STORE,
     form_scores,
     local_time,
     notice,
     query_scores,
+    signed_in,
 )
 
 _HERE = Path(__file__).parent
@@ -56,9 +56,7 @@ def _link(request: Request, link_token: str) -> Response:
     """Open a player's personal link. Whoever opens it is that player (D7)."""
     if player_for_link_token(request.app.state.engine, link_token) is None:
         return _refused(request)
-    response = RedirectResponse("/", status.HTTP_303_SEE_OTHER)
-    response.set_cookie(_COOKIE, link_token, max_age=COOKIE_MAX_AGE, httponly=True, samesite="lax")
-    return response
+    return signed_in(request, "/", _COOKIE, link_token)
 
 
 def _viewer(request: Request) -> str | None:

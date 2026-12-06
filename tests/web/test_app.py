@@ -248,18 +248,26 @@ def set_close(engine: Engine, season_id: str, number: int, closes_at: datetime) 
         save_window(connection, season_id, number, closes_at - timedelta(days=14), closes_at)
 
 
+LINK_COOKIE = {"link_token=ann-link", "httponly", "max-age=34560000", "path=/", "samesite=lax"}
+
+
+def cookie_parts(response: Response) -> set[str]:
+    return {part.lower() for part in response.headers["set-cookie"].split("; ")}
+
+
 def test_link_sets_the_cookie_and_goes_home(browser: Browser) -> None:
     response = browser("s9b").get("/k/ann-link")
     assert response.status_code == 303
     assert response.headers["location"] == "/"
-    parts = {part.lower() for part in response.headers["set-cookie"].split("; ")}
-    assert parts == {
-        "link_token=ann-link",
-        "httponly",
-        "max-age=34560000",
-        "path=/",
-        "samesite=lax",
-    }
+    assert cookie_parts(response) == LINK_COOKIE
+
+
+def test_d7_link_over_https_sets_a_secure_cookie(browser: Browser) -> None:
+    """Behind Fly's proxy every request is https; the demo on the local network is http."""
+    https = TestClient(browser("s9b").app, base_url="https://testserver", follow_redirects=False)
+    response = https.get("/k/ann-link")
+    assert response.status_code == 303
+    assert cookie_parts(response) == {*LINK_COOKIE, "secure"}
 
 
 def test_unknown_link_is_refused_and_sets_no_cookie(browser: Browser) -> None:

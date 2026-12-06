@@ -1,0 +1,23 @@
+# The league on Fly.io (D20). How to deploy, back up and restore: docs/RUNBOOK.md.
+# LEAGUE_ADMIN_TOKEN is a Fly secret and never written here.
+app = "wintertour"
+primary_region = "arn"
+
+[env]
+  LEAGUE_DATABASE = "/data/league.db"
+  LEAGUE_SEASON = "Winter Tour 26/27"
+
+[[mounts]]
+  source = "league_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # One machine, always on: SQLite takes one writer.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

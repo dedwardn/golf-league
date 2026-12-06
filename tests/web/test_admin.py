@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
-from test_app import ADMIN_TOKEN, an_app
+from test_app import ADMIN_TOKEN, an_app, cookie_parts
 
 from fixtures.database import golden_database
 from fixtures.season import SEASON as S9B
@@ -136,12 +136,29 @@ def stored(app: FastAPI, tee: Tee) -> Tee | None:
     return stored_tee(app.state.engine, tee.course, tee.name)
 
 
+ADMIN_COOKIE = {
+    f"admin_token={ADMIN_TOKEN}",
+    "httponly",
+    "max-age=34560000",
+    "path=/",
+    "samesite=lax",
+}
+
+
 def test_admin_link_sets_the_cookie_and_lands_on_season_setup(client: TestClient) -> None:
     response = client.get(f"/admin/k/{ADMIN_TOKEN}")
     assert response.status_code == 303
     assert response.headers["location"] == "/admin/season"
-    assert "HttpOnly" in response.headers["set-cookie"]
+    assert cookie_parts(response) == ADMIN_COOKIE
     assert client.get("/admin/season").status_code == 200
+
+
+def test_d19_admin_link_over_https_sets_a_secure_cookie(app: FastAPI) -> None:
+    https = TestClient(app, base_url="https://testserver", follow_redirects=False)
+    response = https.get(f"/admin/k/{ADMIN_TOKEN}")
+    assert response.status_code == 303
+    assert cookie_parts(response) == {*ADMIN_COOKIE, "secure"}
+    assert https.get("/admin/season").status_code == 200
 
 
 @pytest.mark.parametrize("path", ["/admin/k/wrong", "/admin/k/%C3%B8", "/admin/k/ann-link"])
@@ -446,6 +463,14 @@ def test_add_a_player_stores_them_and_opens_their_link(app: FastAPI, admin: Test
     assert [html.unescape(label) for label in LINK_LABEL.findall(page.text)] == ["Kim's link"]
     assert roster(page) == ["Kim", *GOLDEN]
     assert re.search(r'href="[^"]*/k/', page.text) is None
+
+
+def test_d20_add_a_player_link_over_https_reads_https(app: FastAPI) -> None:
+    https = TestClient(app, base_url="https://league.example", follow_redirects=False)
+    https.get(f"/admin/k/{ADMIN_TOKEN}")
+    page = https.get(https.post("/admin/players", data={"name": "Kim"}).headers["location"])
+    token = link_tokens(app.state.engine)["Kim"]
+    assert shown_link(page) == f"https://league.example/k/{token}"
 
 
 def test_an_empty_name_is_refused_and_stores_nothing(app: FastAPI, admin: TestClient) -> None:

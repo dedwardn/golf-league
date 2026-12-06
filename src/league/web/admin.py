@@ -23,7 +23,7 @@ from league.services.setup import (
     stored_tee,
     stored_tees,
 )
-from league.web.shared import COOKIE_MAX_AGE, notice, typed_fields
+from league.web.shared import notice, signed_in, typed_fields
 
 _COOKIE = "admin_token"
 _RATING = "The course rating is a number with one decimal, such as 71.8."
@@ -60,9 +60,7 @@ def _link(request: Request, admin_token: str) -> Response:
     """Open the admin's link. Whoever opens it is the admin (D19)."""
     if not _is_admin_token(request, admin_token):
         return admin_refused(request)
-    response = RedirectResponse("/admin/season", status.HTTP_303_SEE_OTHER)
-    response.set_cookie(_COOKIE, admin_token, max_age=COOKIE_MAX_AGE, httponly=True, samesite="lax")
-    return response
+    return signed_in(request, "/admin/season", _COOKIE, admin_token)
 
 
 async def _form(request: Request) -> dict[str, str]:
