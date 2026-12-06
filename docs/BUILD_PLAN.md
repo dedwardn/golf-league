@@ -411,7 +411,24 @@ Settled at S18's plan (the owner): Fly.io in Stockholm (D20), the app `wintertou
 ## S17c3 Add a team to a stored season
 
 A team of two added to the stored season on Season setup's read-back, each player seeded from a Golfbox handicap as at creation (decision 1), after S18, since the season is already being played and the steps that get it live come first (the owner, at S17c2's plan). Accept is set at its plan.
-Open questions for S17c3 (the owner, at S17c2's plan): can a team be added once a round is closed? Allplay leaves out a team without a score, so closed rounds should not move; confirm. If so, are that team's league indexes locked at once under the closed-round lock? Does replacing one player in a team belong in the same step?
+Modules: `services/setup.py`, `web/admin_season.py`, `web/admin_team.py` (new), `web/app.py`, `web/templates/admin-team.html` (new), `web/templates/admin-season.html`. Built phone-first and clicked through on a phone.
+Settled at its plan (the architect, and the owner where named):
+- A team can be added once a round is closed. Allplay compares only teams with a score and divides by them, so a closed round's points, round totals and winners stay as they were. The team reads 0 points in every table and is named among the teams without a score on a closed round's result. R15's lock stays season-wide, so once a round is closed the new team's league indexes are fixed as saved (the owner, at S17c3's plan).
+- Add a team is its own screen at `/admin/season/team`, opened from the read-back's Teams card in a team season, following `admin-player.html`'s blocks (the owner, at S17c3's plan).
+- `add_season_team` refuses a team id the season has with "{team} is already a team.", a seeded player with "{player} is already in the season.", and otherwise R15's refusals of the season with the team added, each before any write.
+- Replacing one player in a team, and removing or renaming a team, are out: D15 holds a team for the whole season and rules out substitutes.
+- `create_season` keeps its refusal of a team season with no team (SPEC section 7, the owner, at S17c3's plan).
+- `seed_typed` and `team_typed` are made public in `web/admin_season.py`, which Add a team reads through.
+- An individual season's read-back has no Add a team, and both routes open Season setup on one, since decision 1 settles the seed share for a team season only.
+Accept:
+- `add_season_team` on the design's season stored, with Kari and Ola stored, stores seed indexes 84 and -8 and the team Kari & Ola. On T3, every round closed, a team of two new players added leaves every T3 team's points, counted cards and round totals, and each round's winners, as they were. The new team reads 0 points with no counted card, and a correction of its players' seed indexes is refused with "League indexes are fixed once a round is closed."
+- Each of these raises ValueError in its own words and stores nothing: a team id the season has, a seeded player, a team of one player, a seed index outside -5.0 to 54.0, a team id that is a seeded player's.
+- The read-back of a team season has Add a team in its Teams card, opening `/admin/season/team`, and S9B's has none.
+- On the design's season with Per, Ola and Kari stored in that order, Add a team lists Kari, Ola and Per, and no seeded player, after an empty option in both selects, with the name and both Golfbox handicaps empty, a back arrow to `/admin/season`, and Season, Rounds, Players and Courses with Season marked. On T3 it reads the lock line, and on the design's season it does not.
+- Save team with " Kari & Ola ", Kari "12.0" and Ola "+1.2" stores the team Kari & Ola with seed indexes 84 and -8 and opens `/admin/season`, which reads Kari 8.4, Ola -0.8 and the team.
+- Each of these answers 400 with every field as typed and one warn card and stores nothing: an empty name, an empty player, the same player twice, a Golfbox handicap of "", "abc" or "86", a name the season has, and a name that is a seeded player's.
+- Both routes refuse a visit without the admin cookie, and with no season stored or on S9B they open Season setup, each storing nothing.
+- Shots at 390 px of Add a team and of the read-back with the new team show no horizontal scroll, and the owner clicks through on a phone.
 
 ## S17e3 Manual awards on a round
 
