@@ -54,6 +54,7 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | S18 | Deploy and backup | done |
 | | **Season can start here** | |
 | S17c3 | Admin season setup: add a team to a stored season | done |
+| S17c5 | One Teams card | todo |
 | S17e3 | Manual awards on a round | todo |
 | S17f | A tee corrected mid-season | todo |
 | S18b | Usage log | todo |
@@ -429,6 +430,10 @@ Accept:
 - Each of these answers 400 with every field as typed and one warn card and stores nothing: an empty name, an empty player, the same player twice, a Golfbox handicap of "", "abc" or "86", a name the season has, and a name that is a seeded player's.
 - Both routes refuse a visit without the admin cookie, and with no season stored or on S9B they open Season setup, each storing nothing.
 - Shots at 390 px of Add a team and of the read-back with the new team show no horizontal scroll, and the owner clicks through on a phone.
+
+## S17c5 One Teams card
+
+In a team season, Season setup's read-back lists each player twice, once in the Players card and once in the Teams card (the owner, at S17c2's click-through, landed at S17c3's commit). The two become one card, "Teams": each team in team id order as a heading with its two players under it, each row reading Player and League index, and while no round is closed also Golfbox and Correct, with the fine line on what the Golfbox box takes kept. Add a team sits at the card's foot. The header and the rows share fixed column widths, and no header wraps at 390 px. An individual season's read-back keeps its Players card. Modules: `web/admin_season.py`, `web/templates/admin-season.html`. At finish, `docs/design/admin-season.html` is redrawn to match the built read-back (the owner, at S17c3's commit). Accept is set at its plan.
 
 ## S17e3 Manual awards on a round
 
