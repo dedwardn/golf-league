@@ -404,7 +404,9 @@ Accept:
 ## S18 Deploy and backup
 
 One Dockerfile, SQLite on a persistent volume in an EU region, nightly copy of the database file off the machine, a one-page runbook. The link-token cookie and the admin cookie gain `Secure` here, once TLS is settled. The runbook names `LEAGUE_DATABASE`, `LEAGUE_SEASON` and `LEAGUE_ADMIN_TOKEN`, a long random secret, and says that changing it and restarting replaces the admin link. The image carries the system time zone database, which `zoneinfo` reads for the screens' local time. The hosting choice is made at the start of this step and recorded in DECISIONS.md.
-Open question for S18: Add a player builds the player's link from `request.base_url`, so behind the proxy the app has to trust its forwarded headers, or the link reads `http://` and the internal host.
+Accept: the link-token cookie and the admin cookie set over https carry exactly HttpOnly, SameSite Lax, a max age of 400 days, path / and Secure, and over http the same without Secure, so the demo on the local network still signs in; an https client with the admin cookie opens Season setup; Add a player's link over https reads https and the request's host. By hand at finish: the image builds, `ZoneInfo("Europe/Oslo")` loads in it, the app starts and migrates on an empty volume, and with `X-Forwarded-Proto: https` the admin link sets a Secure cookie, Season setup and the stylesheet answer 200, and Add a player's link reads https. The owner's first deploy follows the runbook.
+Settled at S18's plan: Add a player keeps `request.base_url`, and uvicorn trusts the proxy's forwarded headers, so behind it the link reads https and the public host.
+Settled at S18's plan (the owner): Fly.io in Stockholm (D20), the app `wintertour`, so players' links read `https://wintertour.fly.dev`, and the season "Winter Tour 26/27". The runbook makes pulling a checked copy of the database to the owner's Mac part of closing a round, so a copy off Fly exists at each point that matters with no backup code.
 
 ## S17c3 Add a team to a stored season
 
