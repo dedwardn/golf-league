@@ -85,7 +85,7 @@ async def _season_form(request: Request) -> _Posted:
     return _Posted(typed, form.get("redraw") is not None, pressed_menus(form, typed.menus))
 
 
-def _seed(golfbox: str) -> int:
+def seed_typed(golfbox: str) -> int:
     """The seed index a Golfbox handicap as typed gives at the seed share (decision 1). Golfbox
     writes a plus handicap, index -1.2, as "+1.2", and never shows a "-", so one is no number."""
     text = golfbox.strip()
@@ -102,8 +102,16 @@ def _seeds(typed: _Typed) -> dict[str, int]:
     seeds: dict[str, int] = {}
     for player_id, golfbox in zip(typed.players, typed.golfboxes, strict=True):
         if golfbox.strip():
-            seeds[player_id] = _seed(golfbox)
+            seeds[player_id] = seed_typed(golfbox)
     return seeds
+
+
+def team_typed(name: str, first: str, second: str) -> str:
+    """A team row's name trimmed at its ends, with its case kept, or ValueError unless it has a
+    name and two players."""
+    if not name.strip() or not first or not second or first == second:
+        raise ValueError(_TEAM)
+    return name.strip()
 
 
 def _teams(rows: Sequence[_Row]) -> dict[str, str]:
@@ -113,12 +121,11 @@ def _teams(rows: Sequence[_Row]) -> dict[str, str]:
     for name, first, second in rows:
         if (name.strip(), first, second) == _EMPTY:
             continue
-        if not name.strip() or not first or not second or first == second:
-            raise ValueError(_TEAM)
+        team_id = team_typed(name, first, second)
         for player_id in (first, second):
             if player_id in teams:
                 raise ValueError(f"{player_id} is in two teams.")
-            teams[player_id] = name.strip()
+            teams[player_id] = team_id
     return teams
 
 
@@ -224,10 +231,10 @@ def _save_season(request: Request, posted: Annotated[_Posted, Depends(_season_fo
         create_season(request.app.state.engine, request.app.state.season_id, _season(posted.typed))
     except ValueError as error:
         return _form_screen(request, posted.typed, str(error))
-    return _opened()
+    return to_season_setup()
 
 
-def _opened() -> Response:
+def to_season_setup() -> Response:
     return RedirectResponse("/admin/season", status.HTTP_303_SEE_OTHER)
 
 
@@ -241,14 +248,14 @@ def _correct_index(request: Request, posted: Annotated[_Posted, Depends(_season_
     engine, season_id = request.app.state.engine, request.app.state.season_id
     facts = stored_season(engine, season_id)
     if facts is None or facts.mode != "team":
-        return _opened()
+        return to_season_setup()
     [(player_id, golfbox)] = zip(posted.typed.players, posted.typed.golfboxes, strict=True)
     try:
-        correct_seed_index(engine, season_id, player_id, _seed(golfbox))
+        correct_seed_index(engine, season_id, player_id, seed_typed(golfbox))
     except ValueError as error:
         typed = replace(_stored_form(facts), players=(player_id,), golfboxes=(golfbox,))
         return _read_back(request, facts, typed, str(error))
-    return _opened()
+    return to_season_setup()
 
 
 def _change_bay_settings(
@@ -261,12 +268,12 @@ def _change_bay_settings(
     engine, season_id = request.app.state.engine, request.app.state.season_id
     facts = stored_season(engine, season_id)
     if facts is None:
-        return _opened()
+        return to_season_setup()
     redrawn = _redrawn(posted)
     if redrawn is not None:
         return _read_back(request, facts, redrawn)
     change_bay_settings(engine, season_id, typed_settings(posted.typed.menus))
-    return _opened()
+    return to_season_setup()
 
 
 def season_router() -> APIRouter:

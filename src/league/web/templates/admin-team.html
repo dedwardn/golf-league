@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add a team</title><link rel="stylesheet" href="/static/app.css"></head>
+<body><main class="page stack">
+  <div class="row">
+    <a class="btn btn--ghost btn--icon" href="/admin/season" aria-label="Back to season">&larr;</a>
+    <div class="grow">
+      <div class="label">{{ season }} &middot; Admin</div>
+      <h1 class="h1" style="font-size:22px;margin-top:2px">Add a team</h1>
+    </div>
+  </div>
+
+  {% if error %}
+  <p class="card card--warn help" style="margin:0;color:#E8DCC0">{{ error }}</p>
+  {% endif %}
+
+  {# No inputmode: a plus handicap is typed with its "+", which a number keyboard lacks. #}
+  <form class="card stack" style="gap:12px" method="post" action="/admin/season/team">
+    <div><label class="field__label" for="tname">Team name</label><input class="input" id="tname" name="team" value="{{ typed.team }}"></div>
+    {% if fixed %}<p class="fine" style="margin:0">League indexes are fixed once a round is closed, so check each Golfbox handicap before saving.</p>{% endif %}
+    <div>
+      <div class="tablehead" style="grid-template-columns:minmax(0,1fr) 88px"><span>Player</span><span>Golfbox</span></div>
+      {% for field, label in (("first", "First"), ("second", "Second")) %}
+      <div class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px"><select class="select" style="min-height:0;padding:7px 9px" name="{{ field }}" aria-label="{{ label }} player"><option value=""></option>{% for player in outside %}<option value="{{ player }}"{{ ' selected' if player == typed[field] }}>{{ player }}</option>{% endfor %}</select><input class="input" style="min-height:0;padding:7px 9px" name="{{ field }}_golfbox" value="{{ typed[field ~ '_golfbox'] }}" aria-label="Golfbox handicap of the {{ field }} player"></div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn--primary btn--block">Save team</button>
+  </form>
+</main>
+{% set tab = "Season" %}{% include "admin-nav.html" %}
+</body></html>

@@ -6,6 +6,7 @@ saved, so the domain's checks refuse it with ValueError and nothing is stored.
 """
 
 import secrets
+from collections.abc import Mapping
 from dataclasses import replace
 
 from sqlalchemy import Engine
@@ -121,7 +122,8 @@ def create_season(engine: Engine, season_id: str, facts: SeasonFacts) -> None:
     SeasonFacts checks R15's teams on construction, but not that a team's players are seeded, and
     a team is written onto its players' seeded rows, so an unseeded one would be dropped without
     a word: the first of them is refused with "{player} is not in the season." A team season
-    without a team has no player either, and nothing adds one once it is stored.
+    without a team is refused (SPEC section 7), since a season's rules are fixed once it is
+    stored and a Save season tapped before any team is typed would fix them for good.
     """
     if facts.mode == "team" and not facts.teams:
         raise ValueError("A season has at least one team.")
@@ -165,6 +167,35 @@ def correct_seed_index(
         # Built for its checks only, which refuse a seed index R15 does not allow. The raise rolls
         # the update back.
         replace(facts, seed_index_tenths={**facts.seed_index_tenths, player_id: seed_index_tenths})
+
+
+def add_season_team(
+    engine: Engine, season_id: str, team_id: str, seed_index_tenths: Mapping[str, int]
+) -> None:
+    """Seed the team's players, the keys of `seed_index_tenths`, and store the team of them, in
+    one transaction (R15), or raise ValueError and store nothing.
+
+    A team may join at any time: it has no score in a round closed before it joined, so that
+    round's awards stay as they were (R9, R17). A team id the season has and a seeded player are
+    refused in words of their own: SeasonFacts would read the first as a team of four, and would
+    take the second re-teamed, leaving the database's key to refuse their second seed row.
+    """
+    with engine.begin() as connection:
+        facts = load_season_facts(connection, season_id)
+        if team_id in facts.teams.values():
+            raise ValueError(f"{team_id} is already a team.")
+        seeded = sorted(set(seed_index_tenths) & set(facts.seed_index_tenths))
+        if seeded:
+            raise ValueError(f"{seeded[0]} is already in the season.")
+        # Built for its checks only, which refuse what R15 does not allow, before any write.
+        replace(
+            facts,
+            seed_index_tenths={**facts.seed_index_tenths, **seed_index_tenths},
+            teams={**facts.teams, **dict.fromkeys(seed_index_tenths, team_id)},
+        )
+        for player_id, tenths in seed_index_tenths.items():
+            save_seeded_player(connection, season_id, player_id, tenths, provisional=False)
+        save_season_team(connection, season_id, team_id, tuple(seed_index_tenths))
 
 
 def change_bay_settings(

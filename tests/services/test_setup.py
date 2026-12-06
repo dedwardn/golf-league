@@ -12,10 +12,11 @@ from fixtures.team_season import SEASON as T3
 from fixtures.team_season import t3_first, t3_open
 from league.domain.facts import Card, SeasonFacts
 from league.domain.tees import Tee
-from league.services.play import player_for_link_token
+from league.services.play import admin_season_view, player_for_link_token
 from league.services.round_setup import RoundSetup, create_round
 from league.services.run import close_round, reopen_round, void_card
 from league.services.setup import (
+    add_season_team,
     change_tee,
     correct_seed_index,
     create_player,
@@ -266,3 +267,86 @@ def test_seed_index_of_a_player_not_seeded_in_the_season_is_refused(database: En
         lambda: correct_seed_index(database, "s9b", "gus", 5),
         "has no seed index in season s9b",
     )
+
+
+# Drawn in docs/design/admin-season.html, stored through create_season as Season setup stores it.
+DESIGN_SEEDS = {"Daniel": 60, "Henrik": 110, "Inge": 8, "Jens": 1, "Mats": 108, "Terje": 84}
+DESIGN_TEAMS = {
+    "Daniel": "Daniel & Henrik",
+    "Henrik": "Daniel & Henrik",
+    "Jens": "Jens & Terje",
+    "Terje": "Jens & Terje",
+    "Inge": "Inge & Mats",
+    "Mats": "Inge & Mats",
+}
+
+
+@pytest.fixture
+def design(database: Engine) -> Engine:
+    """The design's season stored as "design", with Kari and Ola stored outside it."""
+    for player_id in [*DESIGN_SEEDS, "Kari", "Ola"]:
+        create_player(database, player_id)
+    facts = replace(T3, rounds=(), seed_index_tenths=DESIGN_SEEDS, teams=DESIGN_TEAMS)
+    create_season(database, "design", facts)
+    return database
+
+
+def test_r15_add_season_team_seeds_both_players_and_stores_the_team(design: Engine) -> None:
+    add_season_team(design, "design", "Kari & Ola", {"Kari": 84, "Ola": -8})
+    facts = load(design, "design")
+    assert facts.seed_index_tenths == {**DESIGN_SEEDS, "Kari": 84, "Ola": -8}
+    assert facts.teams == {**DESIGN_TEAMS, "Kari": "Kari & Ola", "Ola": "Kari & Ola"}
+    assert facts.provisional == frozenset()
+
+
+def test_r9_r10_team_added_after_rounds_closed_leaves_every_closed_round_as_it_was(
+    database: Engine,
+) -> None:
+    for player_id in ("Kari", "Ola"):
+        create_player(database, player_id)
+    before = admin_season_view(database, "t3")
+    add_season_team(database, "t3", "purple", {"Kari": 84, "Ola": -8})
+    after = admin_season_view(database, "t3")
+    assert after.rounds == before.rounds
+    assert [row for row in after.standings if row.competitor_id != "purple"] == list(
+        before.standings
+    )
+    [purple] = [row for row in after.standings if row.competitor_id == "purple"]
+    assert (purple.points, purple.counted_cards) == (0, 0)
+
+
+def test_r15_team_added_once_a_round_is_closed_has_its_league_indexes_fixed(
+    database: Engine,
+) -> None:
+    for player_id in ("Kari", "Ola"):
+        create_player(database, player_id)
+    add_season_team(database, "t3", "purple", {"Kari": 84, "Ola": -8})
+    assert_refused(
+        database,
+        lambda: correct_seed_index(database, "t3", "Kari", 90),
+        r"League indexes are fixed once a round is closed\.",
+    )
+
+
+REFUSED_TEAMS = [
+    pytest.param(
+        "Jens & Terje", {"Kari": 84, "Ola": -8}, r"Jens & Terje is already a team\.", id="team"
+    ),
+    pytest.param(
+        "Kari & Ola", {"Ola": -8, "Mats": 84}, r"Mats is already in the season\.", id="seeded"
+    ),
+    pytest.param(
+        "Kari & Ola", {"Kari": 84}, "every team of a team season has two players", id="one"
+    ),
+    pytest.param("Kari & Ola", {"Kari": 602, "Ola": -8}, "not -5.0 to 54.0", id="range"),
+    pytest.param(
+        "Inge", {"Kari": 84, "Ola": -8}, "no team's id is a seeded player's id", id="named"
+    ),
+]
+
+
+@pytest.mark.parametrize(("team_id", "seeds", "match"), REFUSED_TEAMS)
+def test_r15_team_that_does_not_fit_the_season_is_refused(
+    design: Engine, team_id: str, seeds: dict[str, int], match: str
+) -> None:
+    assert_refused(design, lambda: add_season_team(design, "design", team_id, seeds), match)

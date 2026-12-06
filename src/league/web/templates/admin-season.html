@@ -89,7 +89,8 @@
 
       {% if teams %}
       <section class="card">
-        <div class="row" style="margin-bottom:12px"><span class="label grow">Teams</span></div>
+        {# Decision 1 seeds a team season's players only, so only a team season adds a team. #}
+        <div class="row" style="margin-bottom:12px"><span class="label grow">Teams</span>{% if stored.mode == "team" %}<a class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)" href="/admin/season/team">Add a team</a>{% endif %}</div>
         {% for team, members in teams %}
         <div class="tablerow" style="grid-template-columns:1.4fr 2fr"><span style="font-size:14px">{{ team }}</span><span class="meta">{{ members | join(' & ') }}</span></div>
         {% endfor %}

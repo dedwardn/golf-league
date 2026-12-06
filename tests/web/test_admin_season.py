@@ -788,3 +788,17 @@ def test_a_correction_while_the_season_is_not_stored_opens_the_form(
         assert response.status_code == 303
         assert response.headers["location"] == "/admin/season"
     assert everything(fresh.state.engine) == before
+
+
+ADD_A_TEAM = re.compile(r'<a class="btn btn--ghost"[^>]*href="(/admin/season/team)">Add a team</a>')
+
+
+def test_section_7_a_team_seasons_read_back_has_add_a_team_in_its_teams_card(
+    golden: Opened,
+) -> None:
+    """Decision 1 settles the seed share for a team season only."""
+    assert ADD_A_TEAM.findall(golden("t3").get("/admin/season").text) == ["/admin/season/team"]
+    assert ADD_A_TEAM.findall(golden("t3-first").get("/admin/season").text) == [
+        "/admin/season/team"
+    ]
+    assert ADD_A_TEAM.findall(golden("s9b").get("/admin/season").text) == []

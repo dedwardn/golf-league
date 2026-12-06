@@ -53,7 +53,7 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | S17e2b | Enter card | done |
 | S18 | Deploy and backup | done |
 | | **Season can start here** | |
-| S17c3 | Admin season setup: add a team to a stored season | todo |
+| S17c3 | Admin season setup: add a team to a stored season | done |
 | S17e3 | Manual awards on a round | todo |
 | S17f | A tee corrected mid-season | todo |
 | S18b | Usage log | todo |

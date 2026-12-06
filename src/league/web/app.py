@@ -32,6 +32,7 @@ from league.web.admin import admin_router
 from league.web.admin_card import card_router
 from league.web.admin_round import round_router
 from league.web.admin_season import season_router
+from league.web.admin_team import team_router
 from league.web.shared import (
     NO_STORE,
     form_scores,
@@ -220,6 +221,7 @@ def create_app() -> FastAPI:
     app.add_api_route("/rounds/{number}/cards", _submit_card, methods=["POST"])
     app.include_router(admin_router())
     app.include_router(season_router())
+    app.include_router(team_router())
     app.include_router(round_router())
     app.include_router(card_router())
     return app
