@@ -55,6 +55,7 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | | **Season can start here** | |
 | S17c3 | Admin season setup: add a team to a stored season | done |
 | S17c5 | One Teams card | todo |
+| S19a | Card photo | todo |
 | S17e3 | Manual awards on a round | todo |
 | S17f | A tee corrected mid-season | todo |
 | S18b | Usage log | todo |
@@ -435,6 +436,11 @@ Accept:
 
 In a team season, Season setup's read-back lists each player twice, once in the Players card and once in the Teams card (the owner, at S17c2's click-through, landed at S17c3's commit). The two become one card, "Teams": each team in team id order as a heading with its two players under it, each row reading Player and League index, and while no round is closed also Golfbox and Correct, with the fine line on what the Golfbox box takes kept. Add a team sits at the card's foot. The header and the rows share fixed column widths, and no header wraps at 390 px. An individual season's read-back keeps its Players card. Modules: `web/admin_season.py`, `web/templates/admin-season.html`. At finish, `docs/design/admin-season.html` is redrawn to match the built read-back (the owner, at S17c3's commit). Accept is set at its plan.
 
+## S19a Card photo
+
+A team's photo of the finished Trackman scorecard, stored per team per round, since one photo usually shows both players' rows. A player uploads it on Register card, which brings back the drawn `submit-photo.html` as an optional photo step, and the admin uploads it on Enter card and Correct. Check the card and Correct show the photo above the 18 holes on a phone and beside them on a laptop, with a tap to zoom. The photo is stored in the database, downscaled on upload to about 200 KB, so the backup stays one file. After Submit card, a "Share in the group" button opens the phone's share sheet with the team's photo and one line, "{team}: {gross} on {course}", through the Web Share API, with no script beyond that call. After S17c5 and before S19 (the owner, at S17c3's commit). Accept is set at its plan.
+Open at its plan (the owner, at S17c3's commit): whether a photo is required to submit; whether Share shows at once or only once the round closes (R12); whether other players see the photo once the round closes (S20).
+
 ## S17e3 Manual awards on a round
 
 Add a manual award on an open or closed round's screen through `add_manual_award` (R9), naming a competitor of the season, with its key and points. Built phone-first from the redrawn `admin-round.html` and clicked through on a phone. Whether the round's manual awards are listed on its screen, which neither SPEC nor the design draws, is asked at its plan. Accept is set at its plan. After S18, beside S17c3, since running the season, which is already being played outside the app, does not need it; it is built when a round first needs one (the owner, at S17e1's plan).
@@ -450,6 +456,8 @@ After S18 and before the season's second round (the owner, at S17b's click-throu
 ## S19 Extract
 
 Adds dependency: anthropic. `extract.read_card(image_bytes) -> DraftCard` with per-hole scores and, when visible, pars and stroke indexes. The player always confirms or corrects the draft before it becomes a card. Sim names: their table, adding them to a player, R14's one-or-more, and whether two players may share one. Before this step the owner collects 20 real screenshots as the test set, and the step starts by measuring accuracy on them. The Trackman app's scorecard shows 8 holes a row, so holes 9 and 18 sit off-screen: the test set is taken the way players will take it, and the step settles whether a card needs two screenshots. The bay's final scorecard shows all 18 holes on one screen.
+How extraction works (the owner, at S17c3's commit): one server-side call to the Claude API per photo, asking for a fixed JSON shape: the course, the tee, each row's name as Trackman shows it, its 18 scores, and the card's own out, in and total. The call sits behind a services port, so tests use a fake and the model can be swapped. The app checks the scores against the card's own out, in and total, the pars against the stored tee, and the row names against the players' sim names, and flags any hole or row that disagrees. The extracted card only fills Check the card: the player compares it with the photo and taps Submit card, so nothing is submitted on its own. The API key is a Fly secret. The test set is the 12 photos (17 cards) of rounds 1 and 2, whose scores are stored in the live app and which the owner checked against the photos; the owner exports them from the group chat.
+Open at its plan (the owner, at S17c3's commit): which model, and its cost per card at the prices current then.
 
 ## S20 Share
 
