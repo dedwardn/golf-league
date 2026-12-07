@@ -55,6 +55,7 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | | **Season can start here** | |
 | S17c3 | Admin season setup: add a team to a stored season | done |
 | S17c5 | One Teams card | todo |
+| S16e | Round strip | todo |
 | S19a | Card photo | todo |
 | S17e3 | Manual awards on a round | todo |
 | S17f | A tee corrected mid-season | todo |
@@ -434,7 +435,27 @@ Accept:
 
 ## S17c5 One Teams card
 
-In a team season, Season setup's read-back lists each player twice, once in the Players card and once in the Teams card (the owner, at S17c2's click-through, landed at S17c3's commit). The two become one card, "Teams": each team in team id order as a heading with its two players under it, each row reading Player and League index, and while no round is closed also Golfbox and Correct, with the fine line on what the Golfbox box takes kept. Add a team sits at the card's foot. The header and the rows share fixed column widths, and no header wraps at 390 px. An individual season's read-back keeps its Players card. Modules: `web/admin_season.py`, `web/templates/admin-season.html`. At finish, `docs/design/admin-season.html` is redrawn to match the built read-back (the owner, at S17c3's commit). Accept is set at its plan.
+In a team season, Season setup's read-back lists each player twice, once in the Players card and once in the Teams card (the owner, at S17c2's click-through, landed at S17c3's commit). The two become one card, "Teams": each team in team id order as a heading with its two players under it, each row reading Player and League index, and while no round is closed also Golfbox and Correct, with the fine line on what the Golfbox box takes kept. Add a team sits at the card's foot. The header and the rows share fixed column widths, and no header wraps at 390 px. An individual season's read-back keeps its Players card. Modules: `web/admin_season.py`, `web/templates/admin-season.html`. At finish, `docs/design/admin-season.html` is redrawn to match the built read-back (the owner, at S17c3's commit).
+Settled at its plan (the architect):
+- A team's players read in player id order, as the Cards card reads a team's cards, under one header at the card's top, the team's name a brass label as a bay menu's name is.
+- Add a team is a dashed full-width button at the card's foot, as Add a menu is, opening `/admin/season/team`, and the card's header has none.
+- The design file draws only the create form, so the read-back's Teams card is added under it, on the design's season while no round is closed, copied from the built template.
+- The create form's Players and Teams cards are unchanged.
+Accept:
+- T3's read-back has no Players card. Its Teams card reads blue over cam 4.0 and dee 16.0, gold over gus 8.0 and hal 18.0, green over eve 6.0 and fay 12.0, and red over ann 2.0 and bob 10.0, and no row joins two names.
+- The design's season reads Daniel & Henrik over Daniel 6.0 and Henrik 11.0, Inge & Mats over Inge 0.8 and Mats 10.8, and Jens & Terje over Jens 0.1 and Terje 8.4.
+- On t3-first each row has a Golfbox box and Correct, under the correction line; on T3 no row has either, under the fixed line.
+- The header and the rows share one column template, with fixed px widths after Player, on 8, 8 and 6 rows.
+- T3 and t3-first have exactly one Add a team, after the last player row and inside the card; S9B has none.
+- S9B keeps its Players card, ann to fay, and its Teams card, east "ann & bob & cam" and west "dee & eve & fay".
+- A correction shows the corrected index; a refused one keeps Henrik's row as typed and stores nothing.
+- After Save team, Kari & Ola reads over Kari 8.4 and Ola -0.8.
+- Shots at 390 px of t3-first's and T3's read-back show no horizontal scroll and no header wrapping, and the owner clicks through on a phone.
+
+## S16e Round strip
+
+Every player round page, `round-locked.html` and `round-result.html`, gets a strip under its heading: one chip per round of the season that is not a draft, in number order, the current round marked, each a link to `/rounds/{number}`, at least 44 px tall, wrapping if needed, with no horizontal scroll at 390 px. A closed round is then one tap from the open round the Round tab opens. Drawn first in `docs/design/round-locked.html` and `docs/design/round-result.html`. After S17c5 and before S19a (the owner, at S17c5's plan). Accept is set at its plan.
+Open at its plan (the owner, at S17c5's plan): whether a chip shows anything besides the number, such as the round's state or the viewer's team's points; whether Home gets a link to the last closed round.
 
 ## S19a Card photo
 
