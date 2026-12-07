@@ -56,6 +56,8 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | S17c3 | Admin season setup: add a team to a stored season | done |
 | S17c5 | One Teams card | todo |
 | S16e | Round strip | todo |
+| S20a | Round summary to share | todo |
+| S20b | Team scorecard | todo |
 | S19a | Card photo | todo |
 | S17e3 | Manual awards on a round | todo |
 | S17f | A tee corrected mid-season | todo |
@@ -457,6 +459,15 @@ Accept:
 Every player round page, `round-locked.html` and `round-result.html`, gets a strip under its heading: one chip per round of the season that is not a draft, in number order, the current round marked, each a link to `/rounds/{number}`, at least 44 px tall, wrapping if needed, with no horizontal scroll at 390 px. A closed round is then one tap from the open round the Round tab opens. Drawn first in `docs/design/round-locked.html` and `docs/design/round-result.html`. After S17c5 and before S19a (the owner, at S17c5's plan). Accept is set at its plan.
 Open at its plan (the owner, at S17c5's plan): whether a chip shows anything besides the number, such as the round's state or the viewer's team's points; whether Home gets a link to the last closed round.
 
+## S20a Round summary to share
+
+On a closed round's admin screen, Share round summary opens the phone's share sheet, through the Web Share API with text only, the one script call S19a allows. It holds a summary ready for WhatsApp, in Norwegian, since it goes to the group while the app stays English: the round's number, course and format; every team's net and round points in finishing order; the round's winners; the season standings after the round, each team's place and points; and the app's address last. A domain function builds the text from `SeasonView`, so the template does no arithmetic. After S16e and before S20b (the owner, at S17c5's plan). Accept is set at its plan.
+Open at its plan (the owner, at S17c5's plan): the exact Norwegian wording, which the owner approves at the click-through; whether a plain-text fallback shows where the share sheet is missing; whether the picture recap stays in S20.
+
+## S20b Team scorecard
+
+A page per team per round at `/rounds/{number}/teams/{team}`, in place of S20's parked "See all cards", opened by tapping a team on the round result and a row on the admin round screen's Cards card. A player reads it under R12, once their own team's card is in or the round is closed, and the admin always. The front nine and the back nine are two stacked tables, each with Hole, Par and SI rows. In an own-ball round each player has a Gross row, with the strokes received on each hole shown as dots, and a Net row, with a hole capped at net double bogey marked, then a Team row with the hole's counting score: in best ball the better net, with the counting player's cell highlighted, and in combined the two nets summed. In a shared-ball round there is a Team gross row, with the team's strokes as dots, and a Team net row. Every row has its out, in and total. The strokes, caps and counting marks come from a domain function over the scoring the standings use, so the template does no arithmetic. `docs/design/team-card.html` is drawn first, at 390 px, and the owner approves it before the build. After S20a and before S19a (the owner, at S17c5's plan). Accept is set at its plan.
+
 ## S19a Card photo
 
 A team's photo of the finished Trackman scorecard, stored per team per round, since one photo usually shows both players' rows. A player uploads it on Register card, which brings back the drawn `submit-photo.html` as an optional photo step, and the admin uploads it on Enter card and Correct. Check the card and Correct show the photo above the 18 holes on a phone and beside them on a laptop, with a tap to zoom. The photo is stored in the database, downscaled on upload to about 200 KB, so the backup stays one file. After Submit card, a "Share in the group" button opens the phone's share sheet with the team's photo and one line, "{team}: {gross} on {course}", through the Web Share API, with no script beyond that call. After S17c5 and before S19 (the owner, at S17c3's commit). Accept is set at its plan.
@@ -482,7 +493,7 @@ Open at its plan (the owner, at S17c3's commit): which model, and its cost per c
 
 ## S20 Share
 
-A round recap as text and one result image per round for the group chat. Format decided at the start of the step. Also the round's cards and team cards under R12, which section 7's round result links to as "See all cards", designed in `docs/design/` first (the owner, at S16c1's plan).
+A round recap as text and one result image per round for the group chat. Format decided at the start of the step. The text recap, shared from a closed round's admin screen, is S20a's, and the round's cards and team cards, parked here as section 7's "See all cards" (the owner, at S16c1's plan), are S20b's team scorecard (the owner, at S17c5's plan).
 
 ## S21 Individual season
 
