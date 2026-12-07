@@ -168,25 +168,26 @@ def _read_back(
     request: Request, facts: SeasonFacts, typed: _Typed, error: str | None = None
 ) -> Response:
     """The stored season: its players in id order, each with their league index and a Golfbox
-    handicap as typed while a correction may be typed, its teams in team id order, and its bay
-    settings card as typed."""
+    handicap as typed while a correction may be typed, its teams in team id order, each with its
+    players' rows in id order, and its bay settings card as typed."""
     golfboxes = dict(zip(typed.players, typed.golfboxes, strict=True))
-    players = [
-        (player_id, tenths_text(facts.seed_index_tenths[player_id]), golfboxes.get(player_id, ""))
-        for player_id in sorted(facts.seed_index_tenths)
+    rows = {
+        player_id: (player_id, tenths_text(tenths), golfboxes.get(player_id, ""))
+        for player_id, tenths in sorted(facts.seed_index_tenths.items())
+    }
+    teams = [
+        (team, [rows[player_id] for player_id in members])
+        for team, members in sorted(team_members(facts.teams).items())
     ]
-    teams = [(team, sorted(members)) for team, members in sorted(team_members(facts.teams).items())]
-    fixed = seed_index_locked(facts)
     context = {
         "season": request.app.state.season_id,
         "seed_share": SEED_SHARE,
         "stored": facts,
         "best_n": facts.standings_rule.best_n or "Every round",
-        "players": players,
+        "players": list(rows.values()),
         "teams": teams,
-        "fixed": fixed,
         # Decision 1 settles the seed share a correction is read through for a team season only.
-        "correctable": facts.mode == "team" and not fixed,
+        "correctable": facts.mode == "team" and not seed_index_locked(facts),
         "typed": typed,
         "error": error,
     }

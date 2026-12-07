@@ -16,6 +16,11 @@
 {% endmacro %}
 {# Enter in a field presses its form's first submit button, so that one only redraws the form. #}
 {% macro redraw(form) %}<button type="submit" form="{{ form }}" name="redraw" value="form" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Redraw</button>{% endmacro %}
+{# A seeded player's row on the read-back. A league index is corrected by the Golfbox handicap it comes from (decision 1), one row at a time, so Enter in a row corrects that row. #}
+{% macro player_row(row, correctable, columns) %}{% set player, index, golfbox = row %}
+{%- if correctable %}<form class="tablerow" style="grid-template-columns:{{ columns }}" method="post" action="/admin/season/index"><a style="font-size:14px" href="/admin/players/link?player={{ player | urlencode }}">{{ player }}</a><input type="hidden" name="player" value="{{ player }}"><span style="font-size:14px;color:var(--brass)">{{ index }}</span><input class="input" style="min-height:0;padding:7px 9px" name="golfbox" value="{{ golfbox }}" aria-label="Golfbox handicap of {{ player }}"><button type="submit" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+{%- else %}<div class="tablerow" style="grid-template-columns:{{ columns }}"><a style="font-size:14px" href="/admin/players/link?player={{ player | urlencode }}">{{ player }}</a><span style="font-size:14px;color:var(--brass)">{{ index }}</span></div>
+{%- endif %}{% endmacro %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Season setup</title><link rel="stylesheet" href="/static/app.css"></head>
@@ -66,35 +71,39 @@
     </div>
 
     <div class="stack" style="gap:18px">
+      {# Every column after Player has a fixed width, so Player takes the same rest of the card in the header and in each row: an auto column sizes to its own grid's content, and an empty header cell would be 0 wide. #}
+      {% set columns = "minmax(0,1fr) 88px 64px 76px" if correctable else "minmax(0,1fr) 88px" %}
+      {% if stored.mode == "team" %}
+      {# A team season reads its players under their teams, so no player is listed twice. Decision 1 seeds a team season's players only, so only a team season adds a team. #}
+      <section class="card">
+        <div class="row" style="margin-bottom:12px"><span class="label grow">Teams</span></div>
+        {% if correctable %}<p class="fine" style="margin:0 0 10px">To correct a league index, type the player&#39;s Golfbox handicap. The index is {{ seed_share }}% of it.</p>{% else %}<p class="fine" style="margin:0 0 10px">League indexes are fixed once a round is closed.</p>{% endif %}
+        <div class="tablehead" style="grid-template-columns:{{ columns }}"><span>Player</span><span>League index</span>{% if correctable %}<span>Golfbox</span><span></span>{% endif %}</div>
+        {% for team, rows in teams %}
+        <div class="label" style="margin:14px 0 2px;color:var(--brass)">{{ team }}</div>
+        {% for row in rows %}
+        {{ player_row(row, correctable, columns) }}
+        {% endfor %}
+        {% endfor %}
+        <a class="btn btn--dashed btn--block" style="margin-top:14px" href="/admin/season/team">Add a team</a>
+      </section>
+      {% else %}
       <section class="card">
         <div class="row" style="margin-bottom:12px"><span class="label grow">Players</span></div>
-        {% if fixed %}<p class="fine" style="margin:0 0 10px">League indexes are fixed once a round is closed.</p>{% endif %}
-        {# The Teams card shows each player's team. Every column after Player has a fixed width, so Player takes the same rest of the card in the header and in each row: an auto column sizes to its own grid's content, and an empty header cell would be 0 wide. #}
-        {% if correctable %}
-        {% set columns = "minmax(0,1fr) 88px 64px 76px" %}
-        {# A league index is corrected by the Golfbox handicap it comes from (decision 1), one row at a time, so Enter in a row corrects that row. #}
-        <p class="fine" style="margin:0 0 10px">To correct a league index, type the player&#39;s Golfbox handicap. The index is {{ seed_share }}% of it.</p>
-        <div class="tablehead" style="grid-template-columns:{{ columns }}"><span>Player</span><span>League index</span><span>Golfbox</span><span></span></div>
-        {% for player, index, golfbox in players %}
-        <form class="tablerow" style="grid-template-columns:{{ columns }}" method="post" action="/admin/season/index"><a style="font-size:14px" href="/admin/players/link?player={{ player | urlencode }}">{{ player }}</a><input type="hidden" name="player" value="{{ player }}"><span style="font-size:14px;color:var(--brass)">{{ index }}</span><input class="input" style="min-height:0;padding:7px 9px" name="golfbox" value="{{ golfbox }}" aria-label="Golfbox handicap of {{ player }}"><button type="submit" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
-        {% endfor %}
-        {% else %}
-        {% set columns = "minmax(0,1fr) 88px" %}
         <div class="tablehead" style="grid-template-columns:{{ columns }}"><span>Player</span><span>League index</span></div>
-        {% for player, index, _ in players %}
-        <div class="tablerow" style="grid-template-columns:{{ columns }}"><a style="font-size:14px" href="/admin/players/link?player={{ player | urlencode }}">{{ player }}</a><span style="font-size:14px;color:var(--brass)">{{ index }}</span></div>
+        {% for row in players %}
+        {{ player_row(row, correctable, columns) }}
         {% endfor %}
-        {% endif %}
       </section>
 
       {% if teams %}
       <section class="card">
-        {# Decision 1 seeds a team season's players only, so only a team season adds a team. #}
-        <div class="row" style="margin-bottom:12px"><span class="label grow">Teams</span>{% if stored.mode == "team" %}<a class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)" href="/admin/season/team">Add a team</a>{% endif %}</div>
-        {% for team, members in teams %}
-        <div class="tablerow" style="grid-template-columns:1.4fr 2fr"><span style="font-size:14px">{{ team }}</span><span class="meta">{{ members | join(' & ') }}</span></div>
+        <div class="row" style="margin-bottom:12px"><span class="label grow">Teams</span></div>
+        {% for team, rows in teams %}
+        <div class="tablerow" style="grid-template-columns:1.4fr 2fr"><span style="font-size:14px">{{ team }}</span><span class="meta">{{ rows | map('first') | join(' & ') }}</span></div>
         {% endfor %}
       </section>
+      {% endif %}
       {% endif %}
     </div>
   </div>

@@ -94,11 +94,15 @@ PLAYER_ROW = re.compile(
     r'<a style="font-size:14px" href="/admin/players/link\?player=[^"]*">([^<]+)</a>'
     r'(?:<input [^>]*>)?<span[^>]*>([^<]+)</span>(?=<input class="input"[^>]*><button|</div>)'
 )
-PLAYERS_HEAD = re.compile(r'<div class="tablehead" style="([^"]*)">((?:<span>[^<]*</span>)+)</div>')
-PLAYERS_ROW_STYLE = re.compile(r'class="tablerow" style="([^"]*)"[^>]*><a style="font-size:14px"')
+PLAYER_HEAD = re.compile(r'<div class="tablehead" style="([^"]*)">((?:<span>[^<]*</span>)+)</div>')
+PLAYER_ROW_STYLE = re.compile(r'class="tablerow" style="([^"]*)"[^>]*><a style="font-size:14px"')
 TEAM_ROW = re.compile(
     r'grid-template-columns:1.4fr 2fr"><span[^>]*>([^<]+)</span><span class="meta">([^<]+)</span>'
 )
+PLAYERS_CARD = '<span class="label grow">Players</span>'
+TEAMS_CARD = re.compile(r'<span class="label grow">Teams</span>(.*?)</section>', re.DOTALL)
+TEAM_HEAD = re.compile(r'<div class="label" style="[^"]*color:var\(--brass\)">([^<]+)</div>')
+TEAM_OR_PLAYER = re.compile(f"{TEAM_HEAD.pattern}|{PLAYER_ROW.pattern}")
 BAY_FORM = re.compile(r'<form [^>]*action="/admin/season/bay"[^>]*>(.*?)</form>', re.DOTALL)
 FIXED = "League indexes are fixed once a round is closed."
 HINTS = re.compile(r'name="(menu|setting|value)"(?: value="[^"]*")? placeholder="([^"]+)"')
@@ -255,27 +259,34 @@ def test_decision_1_the_designs_season_is_stored_as_a_team_season(
     )
 
 
+def teams_card(response: Response) -> list[tuple[str, list[tuple[str, str]]]]:
+    """The Teams card's teams in page order, each with the players read under its heading, so a
+    row under the wrong team shows."""
+    [card] = TEAMS_CARD.findall(html.unescape(response.text))
+    teams: list[tuple[str, list[tuple[str, str]]]] = []
+    for team, player, index in TEAM_OR_PLAYER.findall(card):
+        if team:
+            teams.append((team, []))
+        else:
+            teams[-1][1].append((player, index))
+    return teams
+
+
 def test_the_stored_season_reads_back_with_no_save_season(admin: TestClient) -> None:
     admin.post("/admin/season", data=DESIGN)
     response = admin.get("/admin/season")
     assert BEST_N.findall(response.text) == ["9"]
-    assert rows(PLAYER_ROW, response) == [
-        ("Daniel", "6.0"),
-        ("Henrik", "11.0"),
-        ("Inge", "0.8"),
-        ("Jens", "0.1"),
-        ("Mats", "10.8"),
-        ("Terje", "8.4"),
+    assert teams_card(response) == [
+        ("Daniel & Henrik", [("Daniel", "6.0"), ("Henrik", "11.0")]),
+        ("Inge & Mats", [("Inge", "0.8"), ("Mats", "10.8")]),
+        ("Jens & Terje", [("Jens", "0.1"), ("Terje", "8.4")]),
     ]
-    assert rows(TEAM_ROW, response) == [
-        ("Daniel & Henrik", "Daniel & Henrik"),
-        ("Inge & Mats", "Inge & Mats"),
-        ("Jens & Terje", "Jens & Terje"),
-    ]
+    assert PLAYERS_CARD not in response.text
+    assert rows(TEAM_ROW, response) == []
     assert stored_lines(response) == LINES
     assert "Save season" not in SUBMIT.findall(response.text)
     assert inputs(response, "golfbox") == [""] * 6
-    assert inputs(response, "player") == PLAYERS
+    assert inputs(response, "player") == ["Daniel", "Henrik", "Inge", "Mats", "Jens", "Terje"]
     assert SUBMIT.findall(response.text).count("Correct") == 6
     assert response.text.count('action="/admin/season/index"') == 6
     assert "two players each" not in response.text
@@ -475,35 +486,32 @@ def test_section_7_a_typed_name_reads_as_text_once_redrawn(
     assert "setting" not in boxes(response)
 
 
-def test_t3_reads_back_its_players_in_id_order_and_its_teams_in_team_id_order(
+def test_section_7_t3_reads_back_each_team_in_team_id_order_over_its_players(
     golden: Opened,
 ) -> None:
     response = golden("t3").get("/admin/season")
     assert response.status_code == 200
     assert BEST_N.findall(response.text) == ["4"]
-    assert PLAYER_ROW.findall(response.text) == [
-        ("ann", "2.0"),
-        ("bob", "10.0"),
-        ("cam", "4.0"),
-        ("dee", "16.0"),
-        ("eve", "6.0"),
-        ("fay", "12.0"),
-        ("gus", "8.0"),
-        ("hal", "18.0"),
-    ]
     # team_members gives red, blue, green and gold, in the order of each team's first player.
-    assert rows(TEAM_ROW, response) == [
-        ("blue", "cam & dee"),
-        ("gold", "gus & hal"),
-        ("green", "eve & fay"),
-        ("red", "ann & bob"),
+    assert teams_card(response) == [
+        ("blue", [("cam", "4.0"), ("dee", "16.0")]),
+        ("gold", [("gus", "8.0"), ("hal", "18.0")]),
+        ("green", [("eve", "6.0"), ("fay", "12.0")]),
+        ("red", [("ann", "2.0"), ("bob", "10.0")]),
     ]
+    assert PLAYERS_CARD not in response.text
+    assert rows(TEAM_ROW, response) == []
     assert stored_lines(response) == T3.bay_settings
 
 
-def test_s9b_reads_back_its_teams_of_three(golden: Opened) -> None:
+def test_section_7_s9b_keeps_its_players_card_and_its_teams_of_three(golden: Opened) -> None:
     response = golden("s9b").get("/admin/season")
+    assert PLAYERS_CARD in response.text
+    assert [player for player, _ in PLAYER_ROW.findall(response.text)] == sorted(
+        S9B.seed_index_tenths
+    )
     assert rows(TEAM_ROW, response) == [("east", "ann & bob & cam"), ("west", "dee & eve & fay")]
+    assert teams_card(response) == []
 
 
 def test_section_7_the_seed_share_reads_back_in_a_team_season_only(golden: Opened) -> None:
@@ -512,19 +520,19 @@ def test_section_7_the_seed_share_reads_back_in_a_team_season_only(golden: Opene
     assert share not in html.unescape(golden("s9b").get("/admin/season").text)
 
 
-def test_a_season_seeded_out_of_id_order_reads_back_in_id_order(
+def test_section_7_an_individual_season_seeded_out_of_id_order_reads_its_players_in_id_order(
     fresh: FastAPI, admin: TestClient
 ) -> None:
     facts = replace(
-        T3,
+        S9B,
         rounds=(),
-        seed_index_tenths=dict(sorted(T3.seed_index_tenths.items(), reverse=True)),
+        seed_index_tenths=dict(sorted(S9B.seed_index_tenths.items(), reverse=True)),
     )
-    for player_id in T3.seed_index_tenths:
+    for player_id in S9B.seed_index_tenths:
         create_player(fresh.state.engine, player_id)
     create_season(fresh.state.engine, NEW, facts)
     rows = PLAYER_ROW.findall(admin.get("/admin/season").text)
-    assert [player for player, _ in rows] == sorted(T3.seed_index_tenths)
+    assert [player for player, _ in rows] == ["ann", "bob", "cam", "dee", "eve", "fay"]
 
 
 def test_season_setup_has_the_nav_with_season_marked_and_rounds_in_its_topbar(
@@ -608,13 +616,13 @@ def test_a_refused_correction_keeps_that_row_as_typed_and_stores_nothing(
     assert stored_lines(response) == LINES
 
 
-def players_card(response: Response) -> tuple[list[str], str, list[str]]:
-    """The Players card's header labels, the header's column template and each row's."""
+def player_columns(response: Response) -> tuple[list[str], str, list[str]]:
+    """The player rows' header labels, the header's column template and each row's."""
     [(style, labels)] = [
-        head for head in PLAYERS_HEAD.findall(response.text) if "<span>Player</span>" in head[1]
+        head for head in PLAYER_HEAD.findall(response.text) if "<span>Player</span>" in head[1]
     ]
     shown = re.findall(r"<span>([^<]*)</span>", labels)
-    return shown, style, PLAYERS_ROW_STYLE.findall(response.text)
+    return shown, style, PLAYER_ROW_STYLE.findall(response.text)
 
 
 @pytest.mark.parametrize(
@@ -625,22 +633,27 @@ def players_card(response: Response) -> tuple[list[str], str, list[str]]:
         ("s9b", ["Player", "League index"], 6),
     ],
 )
-def test_section_7_the_read_backs_players_have_no_team_and_line_up_with_their_header(
+def test_section_7_the_read_backs_player_rows_line_up_with_their_one_header(
     golden: Opened, season: str, labels: list[str], players: int
 ) -> None:
-    """The Teams card shows the teams. Every column after Player has a fixed width, so an empty
-    header cell cannot be narrower than the cells under it."""
-    shown, style, row_styles = players_card(golden(season).get("/admin/season"))
+    """Every column after Player has a fixed width, so an empty header cell cannot be narrower
+    than the cells under it, and the team headings between the rows do not shift them."""
+    shown, style, row_styles = player_columns(golden(season).get("/admin/season"))
     assert shown == labels
     assert row_styles == [style] * players
     assert all(re.fullmatch(r"\d+px", track) for track in style.split(":")[1].split()[1:])
+
+
+def assert_above_the_teams_cards_rows(line: str, response: Response) -> None:
+    [card] = TEAMS_CARD.findall(html.unescape(response.text))
+    assert -1 < card.find(line) < card.find('class="tablehead"')
 
 
 def test_decision_1_the_correctable_read_back_says_what_the_golfbox_box_takes(
     golden: Opened,
 ) -> None:
     line = "To correct a league index, type the player's Golfbox handicap. The index is 70% of it."
-    assert line in html.unescape(golden("t3-first").get("/admin/season").text)
+    assert_above_the_teams_cards_rows(line, golden("t3-first").get("/admin/season"))
     assert line not in html.unescape(golden("t3").get("/admin/season").text)
     assert line not in html.unescape(golden("s9b").get("/admin/season").text)
 
@@ -655,6 +668,7 @@ def test_r15_once_a_round_is_closed_no_league_index_is_corrected(
     assert inputs(response, "golfbox") == []
     assert "Correct" not in SUBMIT.findall(response.text)
     assert FIXED in response.text
+    assert_above_the_teams_cards_rows(FIXED, response)
     before = everything(golden_engine)
     response = admin.post("/admin/season/index", data={"player": "ann", "golfbox": golfbox})
     assert response.status_code == 400
@@ -668,6 +682,7 @@ def test_r15_a_round_open_and_none_closed_leaves_league_indexes_correctable(
     admin = golden("t3-first")
     response = admin.get("/admin/season")
     assert inputs(response, "golfbox") == [""] * 8
+    assert SUBMIT.findall(response.text).count("Correct") == 8
     assert FIXED not in response.text
     admin.post("/admin/season/index", data={"player": "ann", "golfbox": "5.0"})
     facts = stored_season(golden_engine, "t3-first")
@@ -790,15 +805,23 @@ def test_a_correction_while_the_season_is_not_stored_opens_the_form(
     assert everything(fresh.state.engine) == before
 
 
-ADD_A_TEAM = re.compile(r'<a class="btn btn--ghost"[^>]*href="(/admin/season/team)">Add a team</a>')
+ADD_A_TEAM = re.compile(
+    r'<a class="btn btn--dashed btn--block"[^>]*href="/admin/season/team">Add a team</a>'
+)
 
 
-def test_section_7_a_team_seasons_read_back_has_add_a_team_in_its_teams_card(
-    golden: Opened,
+@pytest.mark.parametrize("season", ["t3", "t3-first"])
+def test_section_7_add_a_team_sits_at_the_foot_of_a_team_seasons_teams_card(
+    golden: Opened, season: str
 ) -> None:
+    text = golden(season).get("/admin/season").text
+    assert text.count("Add a team") == 1
+    [card] = TEAMS_CARD.findall(text)
+    [foot] = ADD_A_TEAM.finditer(card)
+    *_, last_row = PLAYER_ROW.finditer(card)
+    assert last_row.end() < foot.start()
+
+
+def test_decision_1_an_individual_seasons_read_back_has_no_add_a_team(golden: Opened) -> None:
     """Decision 1 settles the seed share for a team season only."""
-    assert ADD_A_TEAM.findall(golden("t3").get("/admin/season").text) == ["/admin/season/team"]
-    assert ADD_A_TEAM.findall(golden("t3-first").get("/admin/season").text) == [
-        "/admin/season/team"
-    ]
-    assert ADD_A_TEAM.findall(golden("s9b").get("/admin/season").text) == []
+    assert "Add a team" not in golden("s9b").get("/admin/season").text

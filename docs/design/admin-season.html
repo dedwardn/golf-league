@@ -63,13 +63,13 @@
           <a class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)" href="admin-player.html">Add player</a>
         </div>
         <p class="fine" style="margin:0 0 10px">A player without a Golfbox handicap is not in the season.</p>
-        <div class="tablehead" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span>Name</span><span>Golfbox</span><span>League index</span><span>Team</span></div>
-        <div class="tablerow" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span style="font-size:14px">Daniel</span><input class="input" style="min-height:0;padding:7px 9px" value="8.6" aria-label="Golfbox handicap"><span style="font-size:14px;color:var(--brass)">6.0</span><span class="meta">Daniel &amp; Henrik</span></div>
-        <div class="tablerow" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span style="font-size:14px">Henrik</span><input class="input" style="min-height:0;padding:7px 9px" value="15.7" aria-label="Golfbox handicap"><span style="font-size:14px;color:var(--brass)">11.0</span><span class="meta">Daniel &amp; Henrik</span></div>
-        <div class="tablerow" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span style="font-size:14px">Jens</span><input class="input" style="min-height:0;padding:7px 9px" value="0.2" aria-label="Golfbox handicap"><span style="font-size:14px;color:var(--brass)">0.1</span><span class="meta">Jens &amp; Terje</span></div>
-        <div class="tablerow" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span style="font-size:14px">Terje</span><input class="input" style="min-height:0;padding:7px 9px" value="12.0" aria-label="Golfbox handicap"><span style="font-size:14px;color:var(--brass)">8.4</span><span class="meta">Jens &amp; Terje</span></div>
-        <div class="tablerow" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span style="font-size:14px">Inge</span><input class="input" style="min-height:0;padding:7px 9px" value="1.1" aria-label="Golfbox handicap"><span style="font-size:14px;color:var(--brass)">0.8</span><span class="meta">Inge &amp; Mats</span></div>
-        <div class="tablerow" style="grid-template-columns:1.2fr .8fr .8fr 1.4fr"><span style="font-size:14px">Mats</span><input class="input" style="min-height:0;padding:7px 9px" value="15.4" aria-label="Golfbox handicap"><span style="font-size:14px;color:var(--brass)">10.8</span><span class="meta">Inge &amp; Mats</span></div>
+        <div class="tablehead" style="grid-template-columns:1.2fr .8fr"><span>Name</span><span>Golfbox</span></div>
+        <div class="tablerow" style="grid-template-columns:1.2fr .8fr"><a style="font-size:14px" href="admin-player.html">Daniel</a><input class="input" style="min-height:0;padding:7px 9px" value="8.6" aria-label="Golfbox handicap of Daniel"></div>
+        <div class="tablerow" style="grid-template-columns:1.2fr .8fr"><a style="font-size:14px" href="admin-player.html">Henrik</a><input class="input" style="min-height:0;padding:7px 9px" value="15.7" aria-label="Golfbox handicap of Henrik"></div>
+        <div class="tablerow" style="grid-template-columns:1.2fr .8fr"><a style="font-size:14px" href="admin-player.html">Inge</a><input class="input" style="min-height:0;padding:7px 9px" value="1.1" aria-label="Golfbox handicap of Inge"></div>
+        <div class="tablerow" style="grid-template-columns:1.2fr .8fr"><a style="font-size:14px" href="admin-player.html">Jens</a><input class="input" style="min-height:0;padding:7px 9px" value="0.2" aria-label="Golfbox handicap of Jens"></div>
+        <div class="tablerow" style="grid-template-columns:1.2fr .8fr"><a style="font-size:14px" href="admin-player.html">Mats</a><input class="input" style="min-height:0;padding:7px 9px" value="15.4" aria-label="Golfbox handicap of Mats"></div>
+        <div class="tablerow" style="grid-template-columns:1.2fr .8fr"><a style="font-size:14px" href="admin-player.html">Terje</a><input class="input" style="min-height:0;padding:7px 9px" value="12.0" aria-label="Golfbox handicap of Terje"></div>
       </section>
 
       <section class="card">
@@ -80,6 +80,29 @@
       </section>
     </div>
   </form>
+
+  <!-- Once the season is stored: the read-back's Teams card, while no round is closed. Each team in team id order is a heading over its two players in player id order, and every column after Player has a fixed width, so the header and the rows line up. -->
+  <div class="admin admin--split" style="margin-top:18px">
+    <div></div>
+    <div class="stack" style="gap:18px">
+      <section class="card">
+        <div class="row" style="margin-bottom:12px"><span class="label grow">Teams</span></div>
+        <p class="fine" style="margin:0 0 10px">To correct a league index, type the player's Golfbox handicap. The index is 70% of it.</p>
+        <div class="tablehead" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><span>Player</span><span>League index</span><span>Golfbox</span><span></span></div>
+        <div class="label" style="margin:14px 0 2px;color:var(--brass)">Daniel &amp; Henrik</div>
+        <form class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><a style="font-size:14px" href="admin-player.html">Daniel</a><span style="font-size:14px;color:var(--brass)">6.0</span><input class="input" style="min-height:0;padding:7px 9px" aria-label="Golfbox handicap of Daniel"><button type="button" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+        <form class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><a style="font-size:14px" href="admin-player.html">Henrik</a><span style="font-size:14px;color:var(--brass)">11.0</span><input class="input" style="min-height:0;padding:7px 9px" aria-label="Golfbox handicap of Henrik"><button type="button" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+        <div class="label" style="margin:14px 0 2px;color:var(--brass)">Inge &amp; Mats</div>
+        <form class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><a style="font-size:14px" href="admin-player.html">Inge</a><span style="font-size:14px;color:var(--brass)">0.8</span><input class="input" style="min-height:0;padding:7px 9px" aria-label="Golfbox handicap of Inge"><button type="button" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+        <form class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><a style="font-size:14px" href="admin-player.html">Mats</a><span style="font-size:14px;color:var(--brass)">10.8</span><input class="input" style="min-height:0;padding:7px 9px" aria-label="Golfbox handicap of Mats"><button type="button" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+        <div class="label" style="margin:14px 0 2px;color:var(--brass)">Jens &amp; Terje</div>
+        <form class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><a style="font-size:14px" href="admin-player.html">Jens</a><span style="font-size:14px;color:var(--brass)">0.1</span><input class="input" style="min-height:0;padding:7px 9px" aria-label="Golfbox handicap of Jens"><button type="button" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+        <form class="tablerow" style="grid-template-columns:minmax(0,1fr) 88px 64px 76px"><a style="font-size:14px" href="admin-player.html">Terje</a><span style="font-size:14px;color:var(--brass)">8.4</span><input class="input" style="min-height:0;padding:7px 9px" aria-label="Golfbox handicap of Terje"><button type="button" class="btn btn--ghost" style="min-height:0;padding:6px 12px;font-size:13px;color:var(--brass)">Correct</button></form>
+        <!-- Add a team opens its own screen, built from admin-player.html's blocks (S17c3), which has no drawing of its own. -->
+        <a class="btn btn--dashed btn--block" style="margin-top:14px">Add a team</a>
+      </section>
+    </div>
+  </div>
 <!-- The admin nav: a link opened on the phone starts a browser without the admin cookie, so every admin screen moves by tapping. Season joins with S17c and Rounds with S17d. -->
 <nav class="nav">
   <a class="nav__item nav__item--on" href="admin-season.html">Season</a>

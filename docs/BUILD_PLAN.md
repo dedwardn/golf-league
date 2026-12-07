@@ -54,7 +54,7 @@ Every step inherits these acceptance criteria: `./scripts/check.sh` passes, each
 | S18 | Deploy and backup | done |
 | | **Season can start here** | |
 | S17c3 | Admin season setup: add a team to a stored season | done |
-| S17c5 | One Teams card | todo |
+| S17c5 | One Teams card | done |
 | S16e | Round strip | todo |
 | S20a | Round summary to share | todo |
 | S20b | Team scorecard | todo |

@@ -23,14 +23,13 @@ from test_admin_season import (
     DESIGN,
     INPUT,
     NEW,
-    PLAYER_ROW,
     PLAYERS,
     SEEDS,
     SELECT,
     SELECTED,
-    TEAM_ROW,
     Opened,
     an_admin,
+    teams_card,
 )
 from test_app import ADMIN_TOKEN, an_app
 
@@ -140,10 +139,8 @@ def test_section_7_save_team_stores_the_team_and_opens_season_setup(design: Test
     assert facts is not None
     assert facts.seed_index_tenths == {**SEEDS, "Kari": 84, "Ola": -8}
     assert (facts.teams["Kari"], facts.teams["Ola"]) == ("Kari & Ola", "Kari & Ola")
-    read_back = html.unescape(design.get("/admin/season").text)
-    assert ("Kari", "8.4") in PLAYER_ROW.findall(read_back)
-    assert ("Ola", "-0.8") in PLAYER_ROW.findall(read_back)
-    assert ("Kari & Ola", "Kari & Ola") in TEAM_ROW.findall(read_back)
+    *_, added = teams_card(design.get("/admin/season"))
+    assert added == ("Kari & Ola", [("Kari", "8.4"), ("Ola", "-0.8")])
 
 
 REFUSED = [
